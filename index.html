@@ -73,7 +73,10 @@
     .service-summary { min-height: 130px; display: flex; align-items: center; gap: 13px; padding: 18px; cursor: pointer; list-style: none; }
     .service-summary::-webkit-details-marker { display: none; }
     .service-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: var(--radius); }
-    .service-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--surface-raised); color: var(--accent); font-size: .82rem; font-weight: 850; letter-spacing: -.04em; }
+    .service-icon { flex: 0 0 38px; width: 38px; height: 38px; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: #fff; color: var(--accent-ink); font-size: .82rem; font-weight: 850; letter-spacing: -.04em; }
+    .service-logo { width: 26px; height: 26px; object-fit: contain; }
+    .service-fallback { display: grid; place-items: center; width: 100%; height: 100%; }
+    .service-fallback[hidden] { display: none; }
     .service-info { min-width: 0; flex: 1; }
     .service-info h3 { margin: 0 0 5px; font-size: 1.05rem; letter-spacing: -.025em; }
     .category-tag { color: var(--muted); font-size: .75rem; }
@@ -81,11 +84,15 @@
     .service-chevron { color: var(--muted); transition: transform .18s ease; }
     .service-card[open] .service-chevron { transform: rotate(180deg); }
     .offers { padding: 0 12px 12px; }
-    .offer { display: flex; align-items: center; gap: 10px; padding: 12px 6px; border-top: 1px solid var(--line); }
+    .offer-options { margin: 0; padding: 0; border: 0; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .offer { display: flex; align-items: center; gap: 10px; padding: 12px 6px; border-top: 1px solid var(--line); cursor: pointer; }
+    .offer input { width: 18px; height: 18px; margin: 0; flex: 0 0 18px; accent-color: var(--accent); }
     .offer-info { min-width: 0; flex: 1; }
-    .plan { margin: 0 0 4px; color: var(--muted); font-size: .8rem; line-height: 1.4; }
+    .plan { display: block; margin: 0 0 4px; color: var(--muted); font-size: .8rem; line-height: 1.4; }
     .price { font-size: 1.2rem; font-weight: 800; letter-spacing: -.04em; }
     .offer .price { font-size: 1rem; white-space: nowrap; }
+    .selected-order { width: 100%; margin-top: 10px; }
     .order { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 37px; padding: 0 11px; border: 1px solid rgba(199,243,107,.38); border-radius: 10px; color: var(--accent); text-decoration: none; font-size: .78rem; font-weight: 750; white-space: nowrap; }
     .order:hover { background: rgba(199,243,107,.1); }
     .empty { grid-column: 1 / -1; padding: 45px 20px; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); text-align: center; }
@@ -122,9 +129,8 @@
       .service-info h3 { font-size: .92rem; }
       .service-icon { flex: 0 0 34px; width: 34px; height: 34px; }
       .offers { padding: 0 9px 9px; }
-      .offer { align-items: flex-start; flex-wrap: wrap; gap: 8px; }
-      .offer-info { flex-basis: calc(100% - 70px); }
-      .offer .order { flex: 1 1 100%; }
+      .offer { gap: 8px; padding-inline: 3px; }
+      .offer .price { font-size: .9rem; }
       .help { align-items: stretch; flex-direction: column; padding: 23px; }
       .help .button { width: 100%; }
     }
@@ -229,12 +235,33 @@
       { service: 'Microsoft Plus 2021', initials: 'M+', category: 'Software', plan: '2021', price: '7.00' }
     ];
     const filters = ['All', 'Streaming', 'Music', 'Apps', 'Software'];
+    const serviceLogoDomains = {
+      Netflix: 'netflix.com',
+      Shahid: 'shahid.mbc.net',
+      'OSN+': 'osnplus.com',
+      'Prime Video': 'primevideo.com',
+      'Disney+': 'disneyplus.com',
+      Crunchyroll: 'crunchyroll.com',
+      'Watch if': 'watchit.com',
+      'YouTube Premium': 'youtube.com',
+      Anghami: 'anghami.com',
+      Spotify: 'spotify.com',
+      CapCut: 'capcut.com',
+      ChatGPT: 'chatgpt.com',
+      Canva: 'canva.com',
+      'Windows key 10': 'microsoft.com',
+      'Windows key 11': 'microsoft.com',
+      'Microsoft Plus 2016': 'microsoft.com',
+      'Microsoft Plus 2019': 'microsoft.com',
+      'Microsoft Plus 2021': 'microsoft.com'
+    };
     const filterRoot = document.querySelector('#filters');
     const productRoot = document.querySelector('#products');
     const search = document.querySelector('#search');
     const count = document.querySelector('#result-count');
     let activeFilter = 'All';
     const openServices = new Set();
+    const selectedOffers = new Map();
 
     function orderUrl(product) {
       const message = `Hi Screenly, I'd like to order ${product.service} — ${product.plan} ($${product.price}). Please confirm availability.`;
@@ -267,22 +294,61 @@
       productRoot.innerHTML = [...services].map(([service, offers]) => {
         const { initials, category } = offers[0];
         const isOpen = openServices.has(service);
+        const logoDomain = serviceLogoDomains[service];
+        const serviceKey = service.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const selectedIndex = offers.some((product) => products.indexOf(product) === selectedOffers.get(service))
+          ? selectedOffers.get(service)
+          : products.indexOf(offers[0]);
+        selectedOffers.set(service, selectedIndex);
+        const logo = logoDomain
+          ? `<img class="service-logo" src="https://www.google.com/s2/favicons?domain=${logoDomain}&amp;sz=128" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="service-fallback" hidden>${initials}</span>`
+          : `<span class="service-fallback">${initials}</span>`;
+        const selectedProduct = products[selectedIndex];
         return `
           <details class="service-card"${isOpen ? ' open' : ''} data-service="${service}">
             <summary class="service-summary">
-              <span class="service-icon" aria-hidden="true">${initials}</span>
+              <span class="service-icon" aria-hidden="true">${logo}</span>
               <div class="service-info"><h3>${service}</h3><span class="category-tag">${category}</span><span class="offer-count">${offers.length} ${offers.length === 1 ? 'offer' : 'offers'}</span></div>
               <span class="service-chevron" aria-hidden="true">⌄</span>
             </summary>
-            <div class="offers">${offers.map((product) => `
-              <div class="offer">
-                <div class="offer-info"><p class="plan">${product.plan}</p><span class="price">$${product.price}</span></div>
-                <a class="order" href="${orderUrl(product)}" target="_blank" rel="noopener noreferrer" aria-label="Order ${product.service}, ${product.plan}, for $${product.price} on WhatsApp">Order ↗</a>
-              </div>`).join('')}
+            <div class="offers">
+              <fieldset class="offer-options">
+                <legend class="visually-hidden">Choose a ${service} offer</legend>
+                ${offers.map((product) => {
+                  const productIndex = products.indexOf(product);
+                  return `
+                    <label class="offer">
+                      <input type="radio" name="offer-${serviceKey}" value="${productIndex}"${productIndex === selectedIndex ? ' checked' : ''}>
+                      <span class="offer-info"><span class="plan">${product.plan}</span></span>
+                      <span class="price">$${product.price}</span>
+                    </label>`;
+                }).join('')}
+              </fieldset>
+              <a class="button selected-order" href="${orderUrl(selectedProduct)}" target="_blank" rel="noopener noreferrer" aria-label="Order ${selectedProduct.service}, ${selectedProduct.plan}, for $${selectedProduct.price} on WhatsApp">Order selected offer on WhatsApp ↗</a>
             </div>
           </details>`;
       }).join('');
     }
+
+    productRoot.addEventListener('change', (event) => {
+      const radio = event.target;
+      if (!(radio instanceof HTMLInputElement) || radio.type !== 'radio') return;
+      const details = radio.closest('.service-card');
+      const productIndex = Number(radio.value);
+      const product = products[productIndex];
+      if (!details || !product || product.service !== details.dataset.service) return;
+      selectedOffers.set(product.service, productIndex);
+      const order = details.querySelector('.selected-order');
+      order.href = orderUrl(product);
+      order.setAttribute('aria-label', `Order ${product.service}, ${product.plan}, for $${product.price} on WhatsApp`);
+    });
+
+    productRoot.addEventListener('error', (event) => {
+      const image = event.target;
+      if (!(image instanceof HTMLImageElement) || !image.matches('.service-logo')) return;
+      image.hidden = true;
+      image.nextElementSibling.hidden = false;
+    }, true);
 
     productRoot.addEventListener('toggle', (event) => {
       const details = event.target;
