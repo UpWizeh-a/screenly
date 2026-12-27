@@ -99,6 +99,17 @@
     .help { margin-top: 40px; padding: 28px 30px; border: 1px solid var(--line); border-radius: var(--radius); background: radial-gradient(ellipse at 90% 0, rgba(199,243,107,.1), transparent 50%), var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
     .help h3 { margin: 0 0 6px; font-size: 1.2rem; }
     .help p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .payments { margin-top: 40px; padding: 28px 30px 30px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .payments-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+    .payments-heading h3 { margin: 0 0 6px; font-size: 1.2rem; }
+    .payments-heading p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .payment-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .payment-method { min-height: 104px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 16px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-raised); }
+    .payment-method img { display: block; max-width: 112px; max-height: 54px; width: auto; height: auto; object-fit: contain; }
+    .payment-method .usdt-mark { width: 44px; height: 44px; fill: #26a17b; }
+    .payment-method .binance-mark { width: 44px; height: 44px; fill: #f0b90b; }
+    .payment-name { font-size: .95rem; font-weight: 800; letter-spacing: -.02em; }
+    .payment-name span { display: block; margin-top: 2px; color: var(--muted); font-size: .7rem; font-weight: 650; }
     footer { border-top: 1px solid rgba(255,255,255,.08); padding: 27px 0; color: var(--muted); font-size: .78rem; line-height: 1.7; }
     .footer-row { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
     footer p { max-width: 680px; margin: 10px 0 0; }
@@ -133,6 +144,10 @@
       .offer .price { font-size: .9rem; }
       .help { align-items: stretch; flex-direction: column; padding: 23px; }
       .help .button { width: 100%; }
+      .payments { padding: 23px; }
+      .payments-heading { align-items: start; flex-direction: column; gap: 6px; }
+      .payment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .payment-method { min-height: 96px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
@@ -181,6 +196,31 @@
           <div><h3>Need help choosing?</h3><p>Message us on WhatsApp and we’ll help you find the right plan.</p></div>
           <a class="button" href="https://wa.me/96171844093?text=Hi%20Screenly%2C%20can%20you%20help%20me%20choose%20a%20plan%3F" target="_blank" rel="noopener noreferrer">Chat with us ↗</a>
         </div>
+        <section class="payments" aria-labelledby="payments-title">
+          <div class="payments-heading">
+            <div><h3 id="payments-title">Payments supported</h3><p>Choose the option that is easiest for you.</p></div>
+          </div>
+          <div class="payment-grid">
+            <div class="payment-method" aria-label="Whish Money">
+              <img src="assets/whish.png" alt="Whish Money" width="192" height="192">
+            </div>
+            <div class="payment-method" aria-label="OMT">
+              <img src="assets/omt.png" alt="OMT" width="658" height="379">
+            </div>
+            <div class="payment-method" aria-label="USDT TRC20">
+              <svg class="usdt-mark" viewBox="0 0 24 24" role="img" aria-label="Tether USDT">
+                <path d="M18.7538 10.5176c0 .6251-2.2379 1.1483-5.2381 1.2812l.0028.0007c-.0848.0064-.5233.0325-1.5012.0325-.7778 0-1.33-.0233-1.5237-.0325-3.0059-.1322-5.2495-.6555-5.2495-1.2819s2.2436-1.149 5.2495-1.2834v2.0442c.1965.0142.7594.0474 1.5372.0474.9334 0 1.4008-.0389 1.4849-.0466V9.2356c2.9994.1337 5.2381.657 5.2381 1.282zm5.19.5466L12.1248 22.389a.1803.1803 0 0 1-.2496 0L.0562 11.0635a.1781.1781 0 0 1-.0382-.2079l4.3762-9.1921a.1767.1767 0 0 1 .1626-.1026h14.8878a.1768.1768 0 0 1 .1612.1032l4.3762 9.1922a.1782.1782 0 0 1-.0382.2079zm-4.478-.4038c0-.8068-2.5515-1.4799-5.9473-1.6369V7.195h4.186V4.4055H6.3076V7.195h4.1852v1.8286c-3.4018.1562-5.9601.83-5.9601 1.6376 0 .8075 2.5583 1.4806 5.9601 1.6376v5.8618h3.025v-5.8639c3.394-.1563 5.948-.8295 5.948-1.6363z"/>
+              </svg>
+              <div class="payment-name">USDT<span>TRC20</span></div>
+            </div>
+            <div class="payment-method" aria-label="Binance Pay">
+              <svg class="binance-mark" viewBox="0 0 24 24" role="img" aria-label="Binance">
+                <path d="M16.624 13.9202l2.7175 2.7154-7.353 7.353-7.353-7.352 2.7175-2.7164 4.6355 4.6595 4.6356-4.6595zm4.6366-4.6366L24 12l-2.7154 2.7164L18.5682 12l2.6924-2.7164zm-9.272.001l2.7163 2.6914-2.7164 2.7174v-.001L9.2721 12l2.7164-2.7154zm-9.2722-.001L5.4088 12l-2.6914 2.6924L0 12l2.7164-2.7164zM11.9885.0115l7.353 7.329-2.7174 2.7154-4.6356-4.6356-4.6355 4.6595-2.7174-2.7154 7.353-7.353z"/>
+              </svg>
+              <div class="payment-name">Binance<span>Pay</span></div>
+            </div>
+          </div>
+        </section>
       </div>
     </section>
   </main>
