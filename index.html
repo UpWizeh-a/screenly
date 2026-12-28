@@ -96,6 +96,10 @@
     .price { font-size: 1.2rem; font-weight: 800; letter-spacing: -.04em; }
     .offer .price { font-size: 1rem; white-space: nowrap; }
     .selected-order { width: 100%; margin-top: 10px; }
+    .quantity-control { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 10px; color: var(--muted); font-size: .85rem; }
+    .quantity-control button { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-raised); color: var(--text); cursor: pointer; font-size: 1.1rem; }
+    .quantity-control button:hover { border-color: var(--accent); color: var(--accent); }
+    .quantity-control output { min-width: 1.5em; color: var(--text); font-weight: 750; text-align: center; }
     .order { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 37px; padding: 0 11px; border: 1px solid rgba(199,243,107,.38); border-radius: 10px; color: var(--accent); text-decoration: none; font-size: .78rem; font-weight: 750; white-space: nowrap; }
     .order:hover { background: rgba(199,243,107,.1); }
     .empty { grid-column: 1 / -1; padding: 45px 20px; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); text-align: center; }
@@ -306,10 +310,18 @@
     let activeFilter = 'All';
     const openServices = new Set();
     const selectedOffers = new Map();
+    const serviceQuantities = new Map();
 
-    function orderUrl(product) {
-      const message = `Hi Screenly, I'd like to order ${product.service} — ${product.plan} ($${product.price}). Please confirm availability.`;
+    function orderUrl(product, quantity = 1) {
+      const message = `Hi Screenly, I'd like to order ${quantity} × ${product.service} — ${product.plan} ($${product.price} each). Please confirm availability.`;
       return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+    }
+
+    function updateOrderLink(details, product) {
+      const quantity = serviceQuantities.get(product.service) ?? 1;
+      const order = details.querySelector('.selected-order');
+      order.href = orderUrl(product, quantity);
+      order.setAttribute('aria-label', `Order ${quantity} ${product.service}, ${product.plan}, for $${product.price} each on WhatsApp`);
     }
 
     function renderFilters() {
@@ -338,6 +350,8 @@
       productRoot.innerHTML = [...services].map(([service, offers]) => {
         const { initials, category } = offers[0];
         const isOpen = openServices.has(service);
+        const quantity = serviceQuantities.get(service) ?? 1;
+        serviceQuantities.set(service, quantity);
         const logoDomain = serviceLogoDomains[service];
         const serviceKey = service.toLowerCase().replace(/[^a-z0-9]+/g, '-');
         const selectedIndex = offers.some((product) => products.indexOf(product) === selectedOffers.get(service))
@@ -368,7 +382,13 @@
                     </label>`;
                 }).join('')}
               </fieldset>
-              <a class="button selected-order" href="${orderUrl(selectedProduct)}" target="_blank" rel="noopener noreferrer" aria-label="Order ${selectedProduct.service}, ${selectedProduct.plan}, for $${selectedProduct.price} on WhatsApp">Order selected offer on WhatsApp ↗</a>
+              <div class="quantity-control" aria-label="Quantity for ${service}">
+                <span>Quantity</span>
+                <button type="button" data-quantity="-1" aria-label="Decrease ${service} quantity">−</button>
+                <output aria-live="polite">${quantity}</output>
+                <button type="button" data-quantity="1" aria-label="Increase ${service} quantity">+</button>
+              </div>
+              <a class="button selected-order" href="${orderUrl(selectedProduct, quantity)}" target="_blank" rel="noopener noreferrer" aria-label="Order ${quantity} ${selectedProduct.service}, ${selectedProduct.plan}, for $${selectedProduct.price} each on WhatsApp">Order selected offer on WhatsApp ↗</a>
             </div>
           </details>`;
       }).join('');
@@ -382,9 +402,21 @@
       const product = products[productIndex];
       if (!details || !product || product.service !== details.dataset.service) return;
       selectedOffers.set(product.service, productIndex);
-      const order = details.querySelector('.selected-order');
-      order.href = orderUrl(product);
-      order.setAttribute('aria-label', `Order ${product.service}, ${product.plan}, for $${product.price} on WhatsApp`);
+      updateOrderLink(details, product);
+    });
+
+    productRoot.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-quantity]');
+      if (!button) return;
+      const details = button.closest('.service-card');
+      const service = details?.dataset.service;
+      if (!details || !service) return;
+      const quantity = Math.max(1, (serviceQuantities.get(service) ?? 1) + Number(button.dataset.quantity));
+      serviceQuantities.set(service, quantity);
+      details.querySelector('.quantity-control output').textContent = quantity;
+      const selectedRadio = details.querySelector('input[type="radio"]:checked');
+      const product = selectedRadio && products[Number(selectedRadio.value)];
+      if (product) updateOrderLink(details, product);
     });
 
     productRoot.addEventListener('error', (event) => {
