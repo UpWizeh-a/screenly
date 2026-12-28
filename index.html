@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10130f">
   <link rel="icon" href="assets/screenly-logo.svg" type="image/svg+xml">
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="d0bd104e-efba-4988-8628-7e95cc391f96"></script>
   <meta name="description" content="Browse streaming, music, app and software subscriptions from Screenly. Order directly through WhatsApp.">
   <title>Screenly — Your subscriptions, simply.</title>
   <style>
@@ -236,7 +237,7 @@
   </main>
   <footer>
     <div class="shell">
-      <div class="footer-row"><span class="footer-brand">Screenly</span><span>Prices shown in USD. Contact us to confirm availability before ordering.</span></div>
+      <div class="footer-row"><span class="footer-brand">Screenly</span><span>Prices shown in USD. Contact us to confirm availability before ordering.</span><a href="https://cloud.umami.is/" target="_blank" rel="noopener noreferrer">Statistics dashboard ↗</a></div>
       <p>Screenly is an independent reseller. Brand names and trademarks belong to their respective owners. Subscription availability and use are subject to each provider’s terms.</p>
     </div>
   </footer>
@@ -423,6 +424,22 @@
       const selectedRadio = details.querySelector('input[type="radio"]:checked');
       const product = selectedRadio && products[Number(selectedRadio.value)];
       if (product) updateOrderLink(details, product);
+    });
+
+    productRoot.addEventListener('click', (event) => {
+      const order = event.target.closest('a.selected-order');
+      if (!order || typeof window.umami?.track !== 'function') return;
+      const details = order.closest('.service-card');
+      const selectedRadio = details?.querySelector('input[type="radio"]:checked');
+      const product = selectedRadio && products[Number(selectedRadio.value)];
+      if (!details || !product) return;
+      const quantity = serviceQuantities.get(product.service) ?? 1;
+      window.umami.track('whatsapp_order_click', {
+        service: product.service,
+        plan: product.plan,
+        quantity,
+        total: (Number(product.price) * quantity).toFixed(2)
+      });
     });
 
     productRoot.addEventListener('error', (event) => {
