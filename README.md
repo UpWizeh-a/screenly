@@ -1,10 +1,10 @@
 # Screenly
 
-A responsive static storefront for streaming, music, apps, and software plans. Customers can browse the catalog and start an order through WhatsApp. Prices are displayed in USD.
+A responsive static storefront for streaming, music, apps, and software plans. Customers can browse the catalog, review order totals, and start an order through WhatsApp. Prices are displayed in USD.
 
 ## Update the catalog
 
-Edit the `products` list in `index.html` to change services, plan details, or prices. The WhatsApp order links use the business number configured in the same file.
+Edit the `products` list in `index.html` to change services, plan details, or prices. The WhatsApp order links use the business number configured in the same file. Shared visual styles are in `assets/site.css`; customer terms and policies are in `policies.html`.
 
 ## Publish with GitHub Pages
 
